@@ -583,28 +583,38 @@ with st.sidebar:
         st.stop()
 
     st.markdown("##### 🎛️ Scenario Parameters")
+    st.caption("Adjust these three sliders to create different disaster scenarios, then press Run Simulation.")
 
     severity = st.slider(
         "Disaster Severity",
         0.2, 1.0, 0.7, 0.1,
-        help="Controls spawn rate and incident severity distribution. "
-             "Higher = more frequent, harder incidents.")
+        help="Controls how frequently incidents spawn and how severe they are. "
+             "Higher values (→1.0) create more frequent, harder incidents — "
+             "simulating a more catastrophic disaster. Try 0.3 for mild and 1.0 for extreme.")
 
     pool = st.slider(
         "Resource Pool Capacity",
         2, 12, 6, 1,
-        help="Shared resource pool size. Lower = more competition for resources.")
+        help="The size of the shared resource pool that all 3 agencies compete for. "
+             "Lower values create scarcity — agencies must share limited resources. "
+             "Try pool=3 with severity=1.0 to see maximum stress conditions.")
 
     lam = st.slider(
         "Cooperation Level (λ)",
         0.0, 1.0, 1.0, 0.1,
-        help="λ=0 → fully competitive (greedy pool). "
-             "λ=1 → fully cooperative (VDN + Nash bargaining).")
+        help="The key experimental variable. λ=0.0 means fully competitive: "
+             "each agency acts selfishly with greedy resource grabbing. "
+             "λ=1.0 means fully cooperative: agencies use VDN (Value Decomposition "
+             "Network) with Nash bargaining for fair resource allocation. "
+             "Middle values use a mixed regime.")
 
     st.markdown("---")
-    st.markdown("##### ⚙️ Advanced")
+    st.markdown("##### ⚙️ Advanced Settings")
 
-    seed = st.number_input("Random Seed", 0, 9999, 42, 1)
+    seed = st.number_input("Random Seed", 0, 9999, 42, 1,
+                           help="Controls randomness. Same seed + same parameters = "
+                                "same results. Change the seed to see different "
+                                "random incident placements.")
 
     # Policy family selector
     policy_opts = ["Auto (λ → nearest VDN regime)"]
@@ -612,11 +622,17 @@ with st.sidebar:
         policy_opts.append("QMIX (advanced cooperative)")
     if "adaptive" in regimes:
         policy_opts.append("Adaptive (λ-conditioned)")
-    policy_choice = st.selectbox("Policy Architecture", policy_opts)
+    policy_choice = st.selectbox("Policy Architecture", policy_opts,
+                                 help="Which neural network architecture the agents use. "
+                                      "'Auto' selects the best VDN model based on your λ slider. "
+                                      "QMIX uses a more advanced mixing network. "
+                                      "Adaptive uses a single policy trained across all λ values.")
 
     st.markdown("---")
 
     run = st.button("▶  Run Simulation", type="primary", use_container_width=True)
+
+    st.caption("☝️ Click this after adjusting sliders to run a new simulation episode.")
 
     if policy_choice.startswith("QMIX"):
         regime = "qmix"
@@ -635,6 +651,34 @@ with st.sidebar:
         f'<p style="margin: 0; color: #E6EDF3; font-size: 0.88rem; font-weight: 500;">'
         f'{REGIMES[regime][0]}</p></div>',
         unsafe_allow_html=True)
+
+    st.markdown("---")
+
+    # About This Project
+    with st.expander("ℹ️ About This Project"):
+        st.markdown("""
+**Resource Disaster Management Unit (RDMU) Simulator**
+
+This application demonstrates a **Multi-Agent Reinforcement Learning (MARL)** 
+system for coordinating disaster response across three agencies:
+
+- 🏥 **Medical** — handles medical emergencies
+- 🚒 **Rescue** — handles trapped-person rescues
+- 📦 **Logistics** — handles supply and infrastructure
+
+**Key Concepts:**
+- **CTDE** (Centralized Training, Decentralized Execution): agents train 
+  together but act independently at runtime
+- **VDN** (Value Decomposition Network): decomposes team value into individual 
+  agent contributions
+- **QMIX**: advanced monotonic mixing of agent Q-values
+- **Nash Bargaining**: game-theoretic fair allocation of shared resources
+- **Shapley Values**: credit attribution measuring each agent's marginal 
+  contribution
+
+The system was trained with **3,000 episodes** of domain-randomized scenarios 
+and saved for inference-only replay in this dashboard.
+        """)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -656,32 +700,90 @@ st.markdown("")  # spacer
 # ═══════════════════════════════════════════════════════════════════════════════
 
 if not run and "ep" not in st.session_state:
-    # Landing state
+    # Landing state — comprehensive guide for the professor
     st.markdown("---")
+
+    # Step-by-step guide
+    st.markdown(
+        '<div class="glass-card">'
+        '<h4>📖 How to Use This Simulator</h4>'
+        '<p style="color: #8B949E; font-size: 0.88rem; margin: 0; line-height: 1.7;">'
+        'This dashboard lets you explore how <b>multi-agent reinforcement learning (MARL)</b> '
+        'agents coordinate during disaster response, and how <b>game-theoretic mechanisms</b> '
+        '(Nash Bargaining, Shapley Values) improve fairness and resource allocation. '
+        'Follow the steps below to run your first simulation.</p></div>',
+        unsafe_allow_html=True)
+
+    st.markdown("")
+
     c1, c2, c3 = st.columns(3)
     with c1:
         st.markdown(
-            '<div class="glass-card">'
-            '<h4>🎯 Configure</h4>'
-            '<p style="color: #8B949E; font-size: 0.85rem; margin: 0;">'
-            'Set disaster severity, resource pool, and cooperation level using the sidebar controls.</p>'
-            '</div>', unsafe_allow_html=True)
+            '<div class="glass-card" style="min-height: 220px;">'
+            '<h4>Step 1 · 🎛️ Configure</h4>'
+            '<p style="color: #8B949E; font-size: 0.84rem; margin: 0; line-height: 1.6;">'
+            'Use the <b>sidebar on the left</b> to set three key parameters:<br><br>'
+            '• <b>Disaster Severity</b> (0.2–1.0): How catastrophic the scenario is<br>'
+            '• <b>Resource Pool</b> (2–12): Shared resources agencies compete for<br>'
+            '• <b>Cooperation λ</b> (0–1): Competitive ↔ Cooperative slider</p></div>',
+            unsafe_allow_html=True)
     with c2:
         st.markdown(
-            '<div class="glass-card">'
-            '<h4>▶️ Simulate</h4>'
-            '<p style="color: #8B949E; font-size: 0.85rem; margin: 0;">'
-            'Run a full episode with trained MARL agents and game-theoretic resource allocation.</p>'
-            '</div>', unsafe_allow_html=True)
+            '<div class="glass-card" style="min-height: 220px;">'
+            '<h4>Step 2 · ▶️ Run Simulation</h4>'
+            '<p style="color: #8B949E; font-size: 0.84rem; margin: 0; line-height: 1.6;">'
+            'Click the <b>"▶ Run Simulation" button</b> in the sidebar. '
+            'The system will:<br><br>'
+            '• Run a full 60-step episode with trained RL agents<br>'
+            '• Run the same scenario in competitive mode for comparison<br>'
+            '• Compute sensitivity analysis across parameters</p></div>',
+            unsafe_allow_html=True)
     with c3:
         st.markdown(
-            '<div class="glass-card">'
-            '<h4>📊 Analyze</h4>'
-            '<p style="color: #8B949E; font-size: 0.85rem; margin: 0;">'
-            'Explore coordination, strategy evolution, payoff distribution, and performance metrics.</p>'
-            '</div>', unsafe_allow_html=True)
+            '<div class="glass-card" style="min-height: 220px;">'
+            '<h4>Step 3 · 📊 Explore Results</h4>'
+            '<p style="color: #8B949E; font-size: 0.84rem; margin: 0; line-height: 1.6;">'
+            'Navigate the <b>four tabs</b> to analyze results:<br><br>'
+            '• <b>Coordination Map</b>: Spatial grid with agent assignments<br>'
+            '• <b>Strategy Evolution</b>: How cooperation changes over time<br>'
+            '• <b>Payoff Distribution</b>: Fair credit and resource splits<br>'
+            '• <b>Performance Metrics</b>: Side-by-side comparison</p></div>',
+            unsafe_allow_html=True)
+
     st.markdown("")
-    st.info("👈  Configure the scenario parameters and press **Run Simulation** to begin.", icon="🚀")
+
+    # Suggested experiments
+    with st.expander("🔬 Suggested Experiments to Try", expanded=True):
+        st.markdown("""
+| Experiment | Settings | What to Observe |
+|:-----------|:---------|:----------------|
+| **Cooperation vs Competition** | Set severity=0.7, pool=6. Run with λ=0.0 then λ=1.0 | Compare fairness (Jain index) and team value in the **Performance Metrics** tab |
+| **Scarcity Stress Test** | Set severity=1.0, pool=3, λ=1.0 | Watch how agents handle extreme resource competition in the **Coordination Map** |
+| **Fair Resource Sharing** | Set pool=6, λ=1.0 | Check the **Payoff Distribution** tab — Nash bargaining allocates pool units proportionally |
+| **Mild Scenario** | Set severity=0.2, pool=12, λ=0.5 | A low-stress baseline — most incidents should be resolved |
+| **Sensitivity Sweep** | Any settings, then check Tab B | The heatmap shows how performance degrades across severity × pool combinations |
+        """)
+
+    # Key terminology
+    with st.expander("📚 Key Terminology"):
+        st.markdown("""
+| Term | Meaning |
+|:-----|:--------|
+| **Team Value** | Total points earned by all agencies together. Higher = better coordination |
+| **Jain's Fairness Index** | 0 to 1 measure of how equally rewards are distributed. 1.0 = perfectly fair |
+| **Cooperation Index** | Fraction of multi-stage incidents where agencies handed off work to each other |
+| **Shapley Value (φ)** | Game-theory measure of each agency's marginal contribution to the team |
+| **Nash Bargaining** | A fair division mechanism from game theory for splitting contested resources |
+| **VDN** | Value Decomposition Network — decomposes team Q-value into per-agent Q-values |
+| **QMIX** | Advanced mixer that learns a monotonic combination of agent Q-values |
+| **CTDE** | Centralized Training, Decentralized Execution — agents train together but act alone |
+| **Incidents** | Disaster events (medical, rescue, logistics) that spawn on the grid |
+| **Severity (1-3)** | How urgent an incident is. Severity 3 = most critical, gives most reward |
+| **Pool** | A shared resource bank. Agencies request units; the allocator decides who gets what |
+        """)
+
+    st.info("👈  Configure the scenario parameters in the sidebar and press "
+            "**▶ Run Simulation** to begin.", icon="🚀")
     st.stop()
 
 
@@ -720,16 +822,41 @@ with tabA:
                    "Real-time spatial view of agency depots, active incidents, "
                    "and resource assignments across the disaster grid.")
 
+    with st.expander("❓ How to read this tab", expanded=False):
+        st.markdown("""
+**What you're seeing:** A 10×10 grid representing the disaster zone. Each step 
+of the episode is like one "turn" in the simulation.
+
+**Controls:**
+- **Episode Step slider**: Drag to scrub through the 60-step episode. Watch how 
+  incidents appear, get assigned to agencies, and get resolved or expire.
+
+**On the map:**
+- **◆ Diamonds** = Agency headquarters (depots): 🏥 Medical (blue), 🚒 Rescue (purple), 📦 Logistics (orange)
+- **● Circles** = Active incidents needing attention (color = severity)
+- **★ Stars** = Successfully resolved incidents
+- **✕ Crosses** = Expired incidents (agencies failed to respond in time)
+- **Dotted lines** = Current assignments (which agency is handling which incident)
+- **Hover** over any marker for detailed information
+
+**On the right panel:**
+- **Pool Allocation** table shows how many resource units each agency requested (demanded) vs received (granted)
+- **Incident Summary** shows counts at the current step
+        """)
+
     n_steps = len(ep["snapshots"]) - 1
-    step = st.slider("Episode Step", 0, n_steps, min(n_steps, 0), key="stepA")
+    step = st.slider("Episode Step", 0, n_steps, min(n_steps, 0), key="stepA",
+                     help="Drag this slider to step through the episode timeline. "
+                          "Each step represents one decision cycle for all agents.")
 
     col_map, col_info = st.columns([3, 2])
 
     with col_map:
-        st.plotly_chart(grid_figure(ep["snapshots"][step]), use_container_width=True)
+        st.plotly_chart(grid_figure(ep["snapshots"][step]), width='stretch')
         st.caption("◆ Depot  ● Active  ★ Resolved  ✕ Expired — "
                    "Color indicates severity (🟢 low / 🟡 medium / 🔴 high). "
-                   "Dotted lines show agency → incident assignments.")
+                   "Dotted lines show agency → incident assignments. "
+                   "Hover over any element for details.")
 
     with col_info:
         snap = ep["snapshots"][step]
@@ -742,7 +869,7 @@ with tabA:
             df["agency"] = df["agency"].apply(
                 lambda a: f"{AGENCY_ICONS.get(a, '')} {a.title()}")
             df.columns = ["Agency", "Demanded", "Granted"]
-            st.dataframe(df, hide_index=True, use_container_width=True)
+            st.dataframe(df, hide_index=True, width='stretch')
         else:
             st.caption("No pool demand at this step.")
 
@@ -776,7 +903,24 @@ with tabB:
                    "Tracks how cooperation evolves as agents face increasing "
                    "resource pressure throughout the episode.")
 
-    st.plotly_chart(coop_evolution_chart(ep, cmp), use_container_width=True)
+    with st.expander("❓ How to read this tab", expanded=False):
+        st.markdown("""
+**Cooperation Index Chart (top):**
+- The **blue line** shows your selected regime's cooperation level over time
+- The **gray dashed line** shows the competitive baseline on the same scenario
+- **Cooperation index** = fraction of incident stages completed via inter-agency 
+  handoff (e.g., medical stabilizing a patient before rescue extracts them)
+- Higher cooperation index → agencies are working together more effectively
+- The shaded area under the blue line helps visualize cumulative cooperation
+
+**Sensitivity Heatmap (bottom):**
+- Shows how performance varies across a grid of **severity** (rows) × **pool capacity** (columns)
+- **Brighter/warmer colors** = better performance (higher team value or fairness)
+- Use the **radio buttons** to switch between Team Value and Jain's Fairness metrics
+- This reveals the "sweet spot" where cooperation matters most (typically high severity + low pool)
+        """)
+
+    st.plotly_chart(coop_evolution_chart(ep, cmp), width='stretch')
 
     st.markdown("---")
 
@@ -790,11 +934,13 @@ with tabB:
         horizontal=True,
         key="heat",
         format_func=lambda x: "Team Value" if x == "team_value" else "Jain's Fairness",
+        help="Toggle between viewing total team performance (Team Value) "
+             "or fairness of reward distribution (Jain's Fairness Index).",
     )
 
     st.plotly_chart(
         sensitivity_heatmap(sens, metric_choice, ep["label"]),
-        use_container_width=True)
+        width='stretch')
 
     st.caption("As severity rises and the pool shrinks, more high-severity "
                "incidents expire — the stress/scarcity pressure effect "
@@ -807,7 +953,27 @@ with tabC:
                    "Shapley value credit attribution vs Nash bargaining "
                    "resource splits across the three agencies.")
 
-    st.plotly_chart(payoff_chart(ep), use_container_width=True)
+    with st.expander("❓ How to read this tab", expanded=False):
+        st.markdown("""
+**Bar Chart:**
+- **Solid bars** = **Shapley Credit** — how much each agency *contributed* to the 
+  team's total value (game-theoretic fair attribution)
+- **Hatched bars** = **Nash Bargaining Split** — how many resource pool units each 
+  agency *received* via the bargaining mechanism
+- Ideally, agencies that contribute more should also receive proportional resources
+
+**Left Table (Shapley Values):**
+- φ = each agency's **marginal contribution** to the coalition
+- Computed exactly over all 8 possible coalitions (2³ subsets of 3 agents)
+- The sum Σφ equals the total team value (a property of Shapley values)
+
+**Right Table (Nash Bargaining):**
+- Shows cumulative pool units each agency received during the episode
+- In cooperative mode, Nash bargaining ensures fair division; in competitive mode, 
+  agencies grab greedily by severity priority
+        """)
+
+    st.plotly_chart(payoff_chart(ep), width='stretch')
 
     col_shap, col_nash = st.columns(2)
 
@@ -825,7 +991,7 @@ with tabC:
             "φ (Shapley)": [round(phi[a], 1) for a in AGENCIES],
             "Share": [f"{phi[a] / (sum(phi.values()) or 1) * 100:.1f}%" for a in AGENCIES],
         })
-        st.dataframe(df_shap, hide_index=True, use_container_width=True)
+        st.dataframe(df_shap, hide_index=True, width='stretch')
         st.caption(
             f"Σφ = {sum(phi.values()):.0f} = team value. "
             "Rescue is credited only via TRAPPED handoffs, so its "
@@ -846,7 +1012,7 @@ with tabC:
             "Share": [f"{units[a] / (sum(units.values()) or 1) * 100:.1f}%"
                       for a in AGENCIES],
         })
-        st.dataframe(df_nash, hide_index=True, use_container_width=True)
+        st.dataframe(df_nash, hide_index=True, width='stretch')
 
 
 # ═════════════════════════════════════════════ Tab D — Performance Metrics
@@ -854,6 +1020,28 @@ with tabD:
     section_header("📊", "Performance Comparison",
                    "Side-by-side evaluation of competitive vs cooperative "
                    "strategies on the exact same scenario (same seed).")
+
+    with st.expander("❓ How to read this tab", expanded=False):
+        st.markdown("""
+**Side-by-side comparison:**
+- **Left column** = Competitive regime (λ=0, greedy resource grabbing)
+- **Right column** = Your selected cooperative regime
+- Both run on the **exact same scenario** (same seed, severity, pool) so the comparison is fair
+
+**Key metrics explained:**
+- **Team Value**: Total points scored across all agencies. Higher = better overall coordination
+- **Resolved / Expired**: How many incidents were successfully handled vs timed out
+- **Jain's Fairness Index**: 0–1 score measuring equality of payoffs. 
+  1.0 = perfectly equal, 0.33 = one agency gets everything
+- **Mean Response Time**: Average steps from incident spawn to resolution. Lower = faster
+- **Agency Utilization**: What fraction of time each agency was actively working on incidents
+
+**Differential Summary (bottom):**
+- Shows the Δ (difference) between cooperative and competitive regimes
+- Green = cooperative is better, Red = competitive is better
+- The game-theory layer's main value is in **fairness** (Jain index) and 
+  **principled allocation**, not necessarily raw team value
+        """)
 
     st.markdown(
         '<div class="glass-card">'
@@ -893,7 +1081,7 @@ with tabD:
                 "Agency": [f"{AGENCY_ICONS[a]} {a.title()}" for a in AGENCIES],
                 "Utilization": [f"{util[a]:.0%}" for a in AGENCIES],
             })
-            st.dataframe(util_df, hide_index=True, use_container_width=True)
+            st.dataframe(util_df, hide_index=True, width='stretch')
 
     metric_block(d1, cmp, "⚔️  Competitive (Greedy Pool)", is_selected=False)
     metric_block(d2, ep, f"🤝  {ep['label']}", is_selected=True)
@@ -915,7 +1103,7 @@ with tabD:
                 f"{rte.get(s, 0):.1f}" if rte.get(s) else "—",
         })
 
-    st.dataframe(pd.DataFrame(rt_data), hide_index=True, use_container_width=True)
+    st.dataframe(pd.DataFrame(rt_data), hide_index=True, width='stretch')
 
     # Delta summary
     tv_diff = ep["metrics"]["team_value"] - cmp["metrics"]["team_value"]
