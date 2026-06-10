@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+env_venv/
+.DS_Store
+# temp/run artifacts
+*_st.log
+models/_*.log
+app/_st_run.log
+# keep models/*.pt and curves committed for Streamlit Cloud inference
